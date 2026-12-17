@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="bn" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>জিপিএ ক্যালকুলেটর — GPA & CGPA Dashboard</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Hind Siliguri & Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Hind Siliguri"', '"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+            num: ['"Plus Jakarta Sans"', '"Hind Siliguri"', 'sans-serif'],
+          },
+          colors: {
+            tealbrand: {
+              50: '#F0FDFA',
+              100: '#CCFBF1',
+              200: '#99F6E4',
+              400: '#2DD4BF',
+              500: '#14B8A6',
+              600: '#0D9488',
+              700: '#0F766E',
+              800: '#115E59',
+              900: '#134E4A',
+            },
+            emeraldbrand: {
+              400: '#34D399',
+              500: '#10B981',
+              600: '#059669',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Hind Siliguri', 'Plus Jakarta Sans', system-ui, sans-serif;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+    .font-num {
+      font-family: 'Plus Jakarta Sans', 'Hind Siliguri', sans-serif;
+      font-variant-numeric: tabular-nums;
+    }
+    /* Custom scrollbar for horizontal semester tabs */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    /* Hide number input arrows */
+    input[type=number]::-webkit-inner-spin-button,
+    input[type=number]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type=number] {
+      -moz-appearance: textfield;
+    }
+    /* Circular progress ring animation */
+    #gpaRingProgress {
+      transition: stroke-dashoffset 0.55s cubic-bezier(0.34, 1.56, 0.64, 1), stroke 0.3s ease;
+    }
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-in {
+      animation: fadeSlideIn 0.25s ease-out forwards;
+    }
+    @keyframes toastPop {
+      from { opacity: 0; transform: translate(-50%, 14px) scale(0.96); }
+      to { opacity: 1; transform: translate(-50%, 0) scale(1); }
+    }
+    .toast-pop {
+      animation: toastPop 0.22s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-[#F8FAFC] dark:bg-slate-950 text-slate-900 dark:text-slate-100 antialiased">
+
+  <!-- Top Navigation Header -->
+  <header class="sticky top-0 z-30 bg-white/85 dark:bg-slate-900/85 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <!-- Brand Logo -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-tealbrand-700 to-emeraldbrand-500 flex items-center justify-center shadow-md shadow-tealbrand-700/25 shrink-0">
+          <!-- Custom Graduation Cap & Calculator SVG Emblem -->
+          <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 10l-10-5L2 10l10 5 10-5z"/>
+            <path d="M6 12.5v4c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5v-4"/>
+            <rect x="9" y="13.5" width="6" height="4" rx="1" fill="currentColor" fill-opacity="0.2" stroke="none"/>
+            <path d="M22 10v5"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold leading-tight text-slate-900 dark:text-white tracking-tight">জিপিএ ক্যালকুলেটর</h1>
+          <p class="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 leading-none mt-0.5">স্মার্ট GPA ও CGPA ড্যাশবোর্ড</p>
+        </div>
+      </div>
+
+      <!-- Header Actions -->
+      <div class="flex items-center gap-2">
+        <button type="button" onclick="openScaleModal()" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-tealbrand-50 dark:bg-tealbrand-900/40 text-tealbrand-700 dark:text-tealbrand-200 border border-tealbrand-200/70 dark:border-tealbrand-800 hover:bg-tealbrand-100 dark:hover:bg-tealbrand-900/70 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+          গ্রেডিং স্কেল দেখুন
+        </button>
+
+        <!-- Dark Mode Toggle -->
+        <button id="themeToggleBtn" type="button" onclick="toggleTheme()" aria-label="থিম পরিবর্তন করুন" class="w-10 h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-amber-300 flex items-center justify-center transition active:scale-95">
+          <!-- Sun icon (shown in dark mode) -->
+          <svg class="w-5 h-5 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+          <!-- Moon icon (shown in light mode) -->
+          <svg class="w-5 h-5 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+        </button>
+
+        <!-- Reset All Button -->
+        <button type="button" onclick="openConfirmModal('সব তথ্য মুছে ফেলবেন?', 'আপনার সব সেমিস্টার এবং কোর্সের তথ্য এই ডিভাইস থেকে মুছে যাবে। আপনি কি নিশ্চিত?', resetAllData)" class="px-3 py-2 rounded-xl text-xs font-semibold border border-red-200 dark:border-red-900/60 bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-900/50 transition active:scale-95">
+          সব রিসেট করুন
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Bento-Grid Dashboard -->
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-5 sm:py-7 space-y-5">
+
+    <!-- Semester Tabs Bar -->
+    <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-2.5 shadow-sm">
+      <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+        <div id="semesterTabs" class="flex items-center gap-2 shrink-0">
+          <!-- Dynamically rendered semester tabs -->
+        </div>
+        <button type="button" onclick="addSemester()" class="shrink-0 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold bg-tealbrand-700 hover:bg-tealbrand-800 text-white shadow-sm shadow-tealbrand-700/20 transition active:scale-95">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+          নতুন সেমিস্টার
+        </button>
+      </div>
+    </section>
+
+    <!-- Main 12-column Bento Layout -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+      <!-- Left Column (8 cols on desktop): Active Semester Course Editor -->
+      <section class="lg:col-span-8 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-sm overflow-hidden">
+        <!-- Active Semester Header -->
+        <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="w-2.5 h-2.5 rounded-full bg-emeraldbrand-500 shrink-0"></span>
+            <h2 id="activeSemesterTitle" class="text-lg sm:text-xl font-bold text-slate-900 dark:text-white truncate">সেমিস্টার ১</h2>
+            <button type="button" onclick="openRenameModal()" title="নাম পরিবর্তন করুন" class="p-1.5 rounded-lg text-slate-400 hover:text-tealbrand-700 dark:hover:text-tealbrand-400 hover:bg-tealbrand-50 dark:hover:bg-slate-800 transition">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
+            </button>
+            <button id="deleteSemesterBtn" type="button" onclick="confirmDeleteActiveSemester()" title="সেমিস্টার মুছুন" class="p-1.5 rounded-lg text-slate-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 transition">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+            </button>
+          </div>
+
+          <!-- Marks / Grade Segmented Toggle -->
+          <div class="inline-flex bg-slate-100 dark:bg-slate-800 p-1 rounded-xl border border-slate-200/70 dark:border-slate-700" role="tablist">
+            <button id="toggleMarks" type="button" onclick="setInputMode('marks')" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all">
+              নম্বর (Marks)
+            </button>
+            <button id="toggleGrades" type="button" onclick="setInputMode('grades')" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all">
+              গ্রেড (Grade)
+            </button>
+          </div>
+        </div>
+
+        <!-- Column Labels (Desktop / Tablet) -->
+        <div class="hidden sm:grid grid-cols-12 gap-3 px-5 pt-4 pb-2 text-xs font-semibold text-slate-400 dark:text-slate-500">
+          <div class="col-span-5">কোর্সের নাম</div>
+          <div class="col-span-2 text-center">ক্রেডিট</div>
+          <div class="col-span-4 text-center" id="inputColLabel">প্রাপ্ত নম্বর (০–১০০)</div>
+          <div class="col-span-1"></div>
+        </div>
+
+        <!-- Courses List Container -->
+        <div id="coursesContainer" class="px-4 sm:px-5 py-3 space-y-2.5">
+          <!-- Rendered by JS -->
+        </div>
+
+        <!-- Add Course Footer -->
+        <div class="px-4 sm:px-5 pb-5 pt-2">
+          <button type="button" onclick="addCourse()" class="w-full py-3 rounded-2xl border-2 border-dashed border-tealbrand-200 dark:border-tealbrand-800 hover:border-tealbrand-600 dark:hover:border-tealbrand-500 bg-tealbrand-50/50 dark:bg-tealbrand-950/30 hover:bg-tealbrand-50 dark:hover:bg-tealbrand-900/40 text-tealbrand-700 dark:text-tealbrand-300 font-semibold text-sm flex items-center justify-center gap-2 transition active:scale-[0.99]">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+            কোর্স যোগ করুন
+          </button>
+        </div>
+      </section>
+
+      <!-- Right Column (4 cols on desktop): Bento Summary Cards -->
+      <aside class="lg:col-span-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-4">
+
+        <!-- Card 1: Semester GPA with Circular SVG Progress Ring -->
+        <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 p-5 shadow-sm flex flex-col items-center text-center">
+          <div class="w-full flex items-center justify-between mb-3">
+            <span class="text-sm font-bold text-slate-700 dark:text-slate-200">সেমিস্টার জিপিএ</span>
+            <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-tealbrand-50 dark:bg-tealbrand-900/50 text-tealbrand-700 dark:text-tealbrand-300 font-num">স্কেল 4.00</span>
+          </div>
+
+          <div class="relative w-40 h-40 my-1 flex items-center justify-center">
+            <svg class="w-full h-full -rotate-90" viewBox="0 0 120 120">
+              <!-- Track circle -->
+              <circle cx="60" cy="60" r="50" fill="none" stroke="currentColor" stroke-width="10" class="text-slate-100 dark:text-slate-800" />
+              <!-- Progress circle -->
+              <circle id="gpaRingProgress" cx="60" cy="60" r="50" fill="none" stroke="url(#emeraldGrad)" stroke-width="10" stroke-linecap="round" stroke-dasharray="314.16" stroke-dashoffset="314.16" />
+              <defs>
+                <linearGradient id="emeraldGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#0F766E" />
+                  <stop offset="100%" stop-color="#10B981" />
+                </linearGradient>
+              </defs>
+            </svg>
+            <div class="absolute inset-0 flex flex-col items-center justify-center">
+              <span id="semesterGpaText" class="text-4xl font-extrabold font-num text-slate-900 dark:text-white tracking-tight">0.00</span>
+              <span id="semesterRemark" class="text-xs font-semibold text-tealbrand-700 dark:text-emeraldbrand-400 mt-0.5">ফলাফল</span>
+            </div>
+          </div>
+
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-2">
+            টাইপ করার সাথে সাথেই অটো-হিসাব হয়
+          </p>
+        </div>
+
+        <!-- Card 2: Overall Cumulative CGPA Banner -->
+        <div class="bg-gradient-to-br from-slate-900 via-tealbrand-900 to-slate-900 text-white rounded-3xl p-5 shadow-md flex flex-col justify-between">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <p class="text-xs font-medium text-tealbrand-200 uppercase tracking-wide">মোট সিজিপিএ (CGPA)</p>
+              <div class="flex items-baseline gap-1.5 mt-1">
+                <span id="overallCgpaText" class="text-4xl font-extrabold font-num tracking-tight">0.00</span>
+                <span class="text-sm text-tealbrand-200/80 font-num">/ 4.00</span>
+              </div>
+            </div>
+            <div class="w-10 h-10 rounded-2xl bg-white/10 flex items-center justify-center shrink-0">
+              <svg class="w-5 h-5 text-emeraldbrand-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5 mt-5 pt-4 border-t border-white/15">
+            <div class="bg-white/10 rounded-2xl p-3">
+              <p class="text-[11px] text-tealbrand-100">মোট ক্রেডিট</p>
+              <p id="totalCreditsAll" class="text-xl font-bold font-num mt-0.5">0</p>
+            </div>
+            <div class="bg-white/10 rounded-2xl p-3">
+              <p class="text-[11px] text-tealbrand-100">মোট কোর্স</p>
+              <p id="totalCoursesAll" class="text-xl font-bold font-num mt-0.5">0</p>
+            </div>
+          </div>
+
+          <button type="button" onclick="openScaleModal()" class="sm:hidden mt-4 w-full py-2.5 rounded-xl bg-white/15 hover:bg-white/20 text-xs font-semibold transition">
+            গ্রেডিং স্কেল দেখুন
+          </button>
+        </div>
+
+        <!-- Card 3: Quick Active Semester Mini Stats -->
+        <div class="sm:col-span-2 lg:col-span-1 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 p-4 shadow-sm flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-2xl bg-tealbrand-50 dark:bg-tealbrand-900/40 text-tealbrand-700 dark:text-tealbrand-300 flex items-center justify-center">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+            </div>
+            <div>
+              <p class="text-xs text-slate-500 dark:text-slate-400">চলমান সেমিস্টারের তথ্য</p>
+              <p class="text-sm font-bold text-slate-800 dark:text-slate-100">
+                <span id="activeCreditsText" class="font-num">0</span> ক্রেডিট • <span id="activeCoursesText" class="font-num">0</span> টি কোর্স
+              </p>
+            </div>
+          </div>
+          <span class="text-[11px] font-semibold text-emeraldbrand-600 dark:text-emeraldbrand-400 bg-emerald-50 dark:bg-emerald-950/50 px-2.5 py-1 rounded-full">
+            অটো-সেভড
+          </span>
+        </div>
+
+      </aside>
+    </div>
+  </main>
+
+  <!-- Grading Scale Modal -->
+  <div id="scaleModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 max-w-md w-full p-6 shadow-2xl animate-in">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-bold text-slate-900 dark:text-white">গ্রেডিং স্কেল (4.00 সিস্টেম)</h3>
+        <button type="button" onclick="closeScaleModal()" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-800 dark:hover:text-white flex items-center justify-center transition">✕</button>
+      </div>
+      <div id="scaleGrid" class="grid grid-cols-2 gap-2 text-sm">
+        <!-- Populated by JS -->
+      </div>
+      <button type="button" onclick="closeScaleModal()" class="mt-5 w-full py-2.5 rounded-xl bg-tealbrand-700 hover:bg-tealbrand-800 text-white font-semibold text-sm transition">
+        বন্ধ করুন
+      </button>
+    </div>
+  </div>
+
+  <!-- Rename Semester Modal -->
+  <div id="renameModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 max-w-sm w-full p-6 shadow-2xl animate-in">
+      <h3 class="text-lg font-bold text-slate-900 dark:text-white">সেমিস্টারের নাম পরিবর্তন করুন</h3>
+      <input id="renameInput" type="text" placeholder="যেমন: ফল ২০২৬ / সেমিস্টার ১" class="mt-3 w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm font-medium focus:outline-none focus:ring-2 focus:ring-tealbrand-600" />
+      <div class="mt-5 flex justify-end gap-2">
+        <button type="button" onclick="closeRenameModal()" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">বাতিল</button>
+        <button type="button" onclick="submitRename()" class="px-4 py-2 rounded-xl text-sm font-semibold bg-tealbrand-700 hover:bg-tealbrand-800 text-white transition">সংরক্ষণ করুন</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirm Modal -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 max-w-sm w-full p-6 shadow-2xl animate-in">
+      <h3 id="confirmTitle" class="text-lg font-bold text-slate-900 dark:text-white">নিশ্চিত করুন</h3>
+      <p id="confirmMessage" class="text-sm text-slate-600 dark:text-slate-300 mt-1.5 leading-relaxed"></p>
+      <div class="mt-5 flex justify-end gap-2">
+        <button type="button" onclick="closeConfirmModal()" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">না, বাতিল</button>
+        <button id="confirmOkBtn" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold bg-red-600 hover:bg-red-700 text-white transition">হ্যাঁ, নিশ্চিত</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toastArea" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none"></div>
+
+  <script>
+    // Standard 4.00 Grading Scale
+    const GRADING_SCALE = [
+      { letter: 'A+', point: 4.00, min: 80, max: 100 },
+      { letter: 'A',  point: 3.75, min: 75, max: 79 },
+      { letter: 'A-', point: 3.50, min: 70, max: 74 },
+      { letter: 'B+', point: 3.25, min: 65, max: 69 },
+      { letter: 'B',  point: 3.00, min: 60, max: 64 },
+      { letter: 'B-', point: 2.75, min: 55, max: 59 },
+      { letter: 'C+', point: 2.50, min: 50, max: 54 },
+      { letter: 'C',  point: 2.25, min: 45, max: 49 },
+      { letter: 'D',  point: 2.00, min: 40, max: 44 },
+      { letter: 'F',  point: 0.00, min: 0,  max: 39 },
+    ];
+
+    const STORAGE_KEY = 'bn_gpa_calc_v2';
+    const THEME_KEY = 'bn_gpa_calc_theme';
+    const RING_CIRCUMFERENCE = 2 * Math.PI * 50; // ~314.16
+
+    function uid() {
+      return Math.random().toString(36).slice(2, 9) + Date.now().toString(36);
+    }
+
+    function toBengaliNumber(num) {
+      const bnDigits = ['০','১','২','৩','৪','৫','৬','৭','৮','৯'];
+      return String(num).replace(/\d/g, d => bnDigits[d]);
+    }
+
+    function createDefaultData() {
+      const firstId = uid();
+      return {
+        inputMode: 'marks', // 'marks' | 'grades'
+        activeSemesterId: firstId,
+        semesters: [
+          {
+            id: firstId,
+            name: 'সেমিস্টার ১',
+            courses: [
+              { id: uid(), name: 'কম্পিউটার প্রোগ্রামিং', credit: '3', marks: '84', grade: 'A+' },
+              { id: uid(), name: 'ডেটা স্ট্রাকচার', credit: '3', marks: '78', grade: 'A' },
+              { id: uid(), name: 'ইংরেজি কমিউনিকেশন', credit: '3', marks: '72', grade: 'A-' },
+            ]
+          }
+        ]
+      };
+    }
+
+    let appState = createDefaultData();
+    let confirmCallback = null;
+
+    // Persistence
+    function saveData() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {}
+    }
+
+    function loadData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed.semesters) && parsed.semesters.length > 0) {
+            appState = parsed;
+            if (!appState.semesters.some(s => s.id === appState.activeSemesterId)) {
+              appState.activeSemesterId = appState.semesters[0].id;
+            }
+            return;
+          }
+        }
+      } catch (e) {}
+      appState = createDefaultData();
+    }
+
+    // Theme
+    function initTheme() {
+      const saved = localStorage.getItem(THEME_KEY);
+      const isDark = saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      document.documentElement.classList.toggle('dark', isDark);
+    }
+
+    function toggleTheme() {
+      const isDark = document.documentElement.classList.toggle('dark');
+      localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
+    }
+
+    // Toast
+    function showToast(msg) {
+      const area = document.getElementById('toastArea');
+      const el = document.createElement('div');
+      el.className = 'toast-pop bg-slate-900 dark:bg-tealbrand-700 text-white text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-full shadow-xl border border-slate-700/60 dark:border-tealbrand-500/40 whitespace-nowrap';
+      el.textContent = msg;
+      area.innerHTML = '';
+      area.appendChild(el);
+      setTimeout(() => {
+        if (el.parentNode === area) {
+          el.style.opacity = '0';
+          el.style.transition = 'opacity 0.2s';
+          setTimeout(() => el.remove(), 200);
+        }
+      }, 2200);
+    }
+
+    // Grading Calculations
+    function getGradeFromMarks(marks) {
+      const val = parseFloat(marks);
+      if (isNaN(val) || val < 0 || val > 100) return null;
+      return GRADING_SCALE.find(g => val >= g.min && val <= g.max) || GRADING_SCALE[GRADING_SCALE.length - 1];
+    }
+
+    function getGradeFromLetter(letter) {
+      if (!letter) return null;
+      return GRADING_SCALE.find(g => g.letter === letter) || null;
+    }
+
+    function resolveCourseGrade(course) {
+      if (appState.inputMode === 'marks') {
+        if (course.marks !== '' && course.marks !== null) {
+          const g = getGradeFromMarks(course.marks);
+          if (g) return g;
+        }
+        return course.grade ? getGradeFromLetter(course.grade) : null;
+      } else {
+        if (course.grade) return getGradeFromLetter(course.grade);
+        if (course.marks !== '' && course.marks !== null) return getGradeFromMarks(course.marks);
+        return null;
+      }
+    }
+
+    function calcSemesterStats(courses) {
+      let totalCredits = 0;
+      let totalQP = 0;
+      courses.forEach(c => {
+        const cr = parseFloat(c.credit);
+        const g = resolveCourseGrade(c);
+        if (!isNaN(cr) && cr > 0 && g) {
+          totalCredits += cr;
+          totalQP += cr * g.point;
+        }
+      });
+      return {
+        gpa: totalCredits > 0 ? totalQP / totalCredits : 0,
+        credits: totalCredits,
+        qp: totalQP,
+        count: courses.length
+      };
+    }
+
+    function getActiveSemester() {
+      return appState.semesters.find(s => s.id === appState.activeSemesterId) || appState.semesters[0];
+    }
+
+    function getRemark(gpa) {
+      if (gpa >= 3.75) return 'অসাধারণ ফলাফল!';
+      if (gpa >= 3.50) return 'খুবই ভালো';
+      if (gpa >= 3.00) return 'ভালো ফলাফল';
+      if (gpa >= 2.00) return 'সন্তোষজনক';
+      if (gpa > 0) return 'আরও চেষ্টা করুন';
+      return 'তথ্য দিন';
+    }
+
+    // Rendering Functions
+    function renderTabs() {
+      const container = document.getElementById('semesterTabs');
+      container.innerHTML = '';
+      appState.semesters.forEach(sem => {
+        const isActive = sem.id === appState.activeSemesterId;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `px-4 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition-all ${
+          isActive
+            ? 'bg-tealbrand-50 dark:bg-tealbrand-900/60 text-tealbrand-800 dark:text-tealbrand-200 border border-tealbrand-300 dark:border-tealbrand-700 shadow-xs'
+            : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 border border-transparent'
+        }`;
+        btn.textContent = sem.name;
+        btn.onclick = () => {
+          appState.activeSemesterId = sem.id;
+          saveData();
+          renderAll();
+        };
+        container.appendChild(btn);
+      });
+    }
+
+    function renderModeToggle() {
+      const mBtn = document.getElementById('toggleMarks');
+      const gBtn = document.getElementById('toggleGrades');
+      const label = document.getElementById('inputColLabel');
+      const activeCls = 'bg-white dark:bg-slate-900 text-tealbrand-700 dark:text-emeraldbrand-400 shadow-sm';
+      const inactiveCls = 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200';
+
+      if (appState.inputMode === 'marks') {
+        mBtn.className = `px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all ${activeCls}`;
+        gBtn.className = `px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all ${inactiveCls}`;
+        label.textContent = 'প্রাপ্ত নম্বর (০–১০০)';
+      } else {
+        mBtn.className = `px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all ${inactiveCls}`;
+        gBtn.className = `px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all ${activeCls}`;
+        label.textContent = 'গ্রেড নির্বাচন করুন';
+      }
+    }
+
+    function renderCourses() {
+      const sem = getActiveSemester();
+      document.getElementById('activeSemesterTitle').textContent = sem.name;
+      const container = document.getElementById('coursesContainer');
+      container.innerHTML = '';
+
+      sem.courses.forEach((course, idx) => {
+        const g = resolveCourseGrade(course);
+        const row = document.createElement('div');
+        row.className = 'grid grid-cols-12 gap-2.5 items-center bg-slate-50/80 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70 rounded-2xl p-3 sm:p-2.5 sm:bg-transparent sm:dark:bg-transparent sm:border-0 sm:border-b sm:border-slate-100 sm:dark:border-slate-800 sm:rounded-none animate-in';
+
+        // Course Name
+        const nameWrap = document.createElement('div');
+        nameWrap.className = 'col-span-10 sm:col-span-5';
+        const nameInput = document.createElement('input');
+        nameInput.type = 'text';
+        nameInput.value = course.name;
+        nameInput.placeholder = `কোর্স ${toBengaliNumber(idx + 1)} (যেমন: গণিত)`;
+        nameInput.className = 'w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm font-medium text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-tealbrand-600/40 focus:border-tealbrand-600 transition';
+        nameInput.addEventListener('input', e => {
+          course.name = e.target.value;
+          saveData();
+        });
+        nameWrap.appendChild(nameInput);
+
+        // Delete Button (top-right on mobile, end on desktop)
+        const delWrapMobile = document.createElement('div');
+        delWrapMobile.className = 'col-span-2 sm:hidden flex justify-end';
+        const delBtnM = createDeleteButton(course.id);
+        delWrapMobile.appendChild(delBtnM);
+
+        // Credit Input
+        const crWrap = document.createElement('div');
+        crWrap.className = 'col-span-4 sm:col-span-2';
+        const crInput = document.createElement('input');
+        crInput.type = 'number';
+        crInput.step = '0.5';
+        crInput.min = '0';
+        crInput.max = '20';
+        crInput.value = course.credit;
+        crInput.placeholder = 'ক্রেডিট';
+        crInput.className = 'w-full px-2 py-2 text-center font-num rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm font-bold text-slate-900 dark:text-white placeholder:text-slate-400 placeholder:font-normal focus:outline-none focus:ring-2 focus:ring-tealbrand-600/40 focus:border-tealbrand-600 transition';
+        crInput.addEventListener('input', e => {
+          course.credit = e.target.value;
+          saveData();
+          updateSummary();
+        });
+        crWrap.appendChild(crInput);
+
+        // Marks or Grade Input
+        const valWrap = document.createElement('div');
+        valWrap.className = 'col-span-8 sm:col-span-4 flex items-center gap-2';
+
+        if (appState.inputMode === 'marks') {
+          const marksInput = document.createElement('input');
+          marksInput.type = 'number';
+          marksInput.min = '0';
+          marksInput.max = '100';
+          marksInput.value = course.marks;
+          marksInput.placeholder = 'নম্বর (০–১০০)';
+          marksInput.className = 'w-1/2 px-2.5 py-2 text-center font-num rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm font-semibold text-slate-900 dark:text-white placeholder:text-slate-400 placeholder:font-normal focus:outline-none focus:ring-2 focus:ring-tealbrand-600/40 focus:border-tealbrand-600 transition';
+          
+          const badge = document.createElement('div');
+          badge.id = `badge-${course.id}`;
+          updateGradeBadge(badge, g);
+
+          marksInput.addEventListener('input', e => {
+            course.marks = e.target.value;
+            const computed = getGradeFromMarks(course.marks);
+            course.grade = computed ? computed.letter : '';
+            updateGradeBadge(badge, resolveCourseGrade(course));
+            saveData();
+            updateSummary();
+          });
+
+          valWrap.appendChild(marksInput);
+          valWrap.appendChild(badge);
+        } else {
+          const select = document.createElement('select');
+          select.className = 'w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm font-bold font-num text-tealbrand-700 dark:text-emeraldbrand-400 focus:outline-none focus:ring-2 focus:ring-tealbrand-600/40 focus:border-tealbrand-600 cursor-pointer transition';
+          const optEmpty = document.createElement('option');
+          optEmpty.value = '';
+          optEmpty.textContent = 'গ্রেড বেছে নিন';
+          select.appendChild(optEmpty);
+
+          GRADING_SCALE.forEach(item => {
+            const opt = document.createElement('option');
+            opt.value = item.letter;
+            opt.textContent = `${item.letter} (${item.point.toFixed(2)})`;
+            if (course.grade === item.letter) opt.selected = true;
+            select.appendChild(opt);
+          });
+
+          select.addEventListener('change', e => {
+            course.grade = e.target.value;
+            course.marks = '';
+            saveData();
+            updateSummary();
+          });
+          valWrap.appendChild(select);
+        }
+
+        // Delete Button (Desktop)
+        const delWrapDesktop = document.createElement('div');
+        delWrapDesktop.className = 'hidden sm:flex col-span-1 justify-center';
+        delWrapDesktop.appendChild(createDeleteButton(course.id));
+
+        row.appendChild(nameWrap);
+        row.appendChild(delWrapMobile);
+        row.appendChild(crWrap);
+        row.appendChild(valWrap);
+        row.appendChild(delWrapDesktop);
+        container.appendChild(row);
+      });
+    }
+
+    function updateGradeBadge(el, g) {
+      el.textContent = g ? `${g.letter} (${g.point.toFixed(2)})` : '—';
+      el.className = `w-1/2 py-2 px-1 rounded-xl text-center font-num text-xs font-bold border truncate transition ${
+        g
+          ? g.letter === 'F'
+            ? 'bg-red-50 dark:bg-red-950/50 border-red-200 dark:border-red-900 text-red-600 dark:text-red-400'
+            : 'bg-tealbrand-50 dark:bg-tealbrand-900/40 border-tealbrand-200 dark:border-tealbrand-800 text-tealbrand-800 dark:text-emeraldbrand-400'
+          : 'bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-400'
+      }`;
+    }
+
+    function createDeleteButton(courseId) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.setAttribute('aria-label', 'কোর্স মুছুন');
+      btn.className = 'w-9 h-9 rounded-xl text-slate-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/50 flex items-center justify-center transition';
+      btn.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>`;
+      btn.onclick = () => deleteCourse(courseId);
+      return btn;
+    }
+
+    function updateSummary() {
+      const activeSem = getActiveSemester();
+      const activeStats = calcSemesterStats(activeSem.courses);
+
+      // Update Semester GPA text & ring
+      document.getElementById('semesterGpaText').textContent = activeStats.gpa.toFixed(2);
+      document.getElementById('semesterRemark').textContent = getRemark(activeStats.gpa);
+      const offset = RING_CIRCUMFERENCE - (Math.min(4, Math.max(0, activeStats.gpa)) / 4) * RING_CIRCUMFERENCE;
+      document.getElementById('gpaRingProgress').style.strokeDashoffset = offset.toFixed(2);
+
+      // Active semester mini stats
+      document.getElementById('activeCreditsText').textContent = Number.isInteger(activeStats.credits)
+        ? activeStats.credits
+        : activeStats.credits.toFixed(1);
+      document.getElementById('activeCoursesText').textContent = activeStats.count;
+
+      // Cumulative CGPA across all semesters
+      let allCredits = 0;
+      let allQP = 0;
+      let allCourses = 0;
+      appState.semesters.forEach(s => {
+        const st = calcSemesterStats(s.courses);
+        allCredits += st.credits;
+        allQP += st.qp;
+        allCourses += st.count;
+      });
+      const cgpa = allCredits > 0 ? allQP / allCredits : 0;
+
+      document.getElementById('overallCgpaText').textContent = cgpa.toFixed(2);
+      document.getElementById('totalCreditsAll').textContent = Number.isInteger(allCredits) ? allCredits : allCredits.toFixed(1);
+      document.getElementById('totalCoursesAll').textContent = allCourses;
+    }
+
+    function renderAll() {
+      renderTabs();
+      renderModeToggle();
+      renderCourses();
+      updateSummary();
+    }
+
+    // Actions
+    function setInputMode(mode) {
+      appState.inputMode = mode;
+      saveData();
+      renderModeToggle();
+      renderCourses();
+      updateSummary();
+    }
+
+    function addSemester() {
+      const nextIndex = appState.semesters.length + 1;
+      const newId = uid();
+      appState.semesters.push({
+        id: newId,
+        name: `সেমিস্টার ${toBengaliNumber(nextIndex)}`,
+        courses: [
+          { id: uid(), name: '', credit: '3', marks: '', grade: '' },
+          { id: uid(), name: '', credit: '3', marks: '', grade: '' },
+        ]
+      });
+      appState.activeSemesterId = newId;
+      saveData();
+      renderAll();
+      showToast('নতুন সেমিস্টার যোগ করা হয়েছে');
+    }
+
+    function confirmDeleteActiveSemester() {
+      if (appState.semesters.length <= 1) {
+        showToast('অন্তত একটি সেমিস্টার থাকতে হবে');
+        return;
+      }
+      const sem = getActiveSemester();
+      openConfirmModal(
+        'সেমিস্টার মুছে ফেলবেন?',
+        `"${sem.name}" এবং এর ভেতরের সব কোর্স মুছে যাবে।`,
+        () => {
+          appState.semesters = appState.semesters.filter(s => s.id !== sem.id);
+          appState.activeSemesterId = appState.semesters[0].id;
+          saveData();
+          renderAll();
+          showToast('সেমিস্টার মুছে ফেলা হয়েছে');
+        }
+      );
+    }
+
+    function addCourse() {
+      const sem = getActiveSemester();
+      sem.courses.push({ id: uid(), name: '', credit: '3', marks: '', grade: '' });
+      saveData();
+      renderCourses();
+      updateSummary();
+    }
+
+    function deleteCourse(courseId) {
+      const sem = getActiveSemester();
+      if (sem.courses.length <= 1) {
+        sem.courses = [{ id: uid(), name: '', credit: '', marks: '', grade: '' }];
+      } else {
+        sem.courses = sem.courses.filter(c => c.id !== courseId);
+      }
+      saveData();
+      renderCourses();
+      updateSummary();
+    }
+
+    function resetAllData() {
+      appState = createDefaultData();
+      saveData();
+      renderAll();
+      showToast('সব তথ্য রিসেট করা হয়েছে');
+    }
+
+    // Modals
+    function openScaleModal() {
+      const grid = document.getElementById('scaleGrid');
+      grid.innerHTML = GRADING_SCALE.map(g => `
+        <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700 font-num">
+          <span class="font-bold text-tealbrand-700 dark:text-emeraldbrand-400">${g.letter} (${g.point.toFixed(2)})</span>
+          <span class="text-xs text-slate-500 dark:text-slate-400">${g.min}–${g.max}%</span>
+        </div>
+      `).join('');
+      document.getElementById('scaleModal').classList.remove('hidden');
+    }
+
+    function closeScaleModal() {
+      document.getElementById('scaleModal').classList.add('hidden');
+    }
+
+    function openRenameModal() {
+      const sem = getActiveSemester();
+      const input = document.getElementById('renameInput');
+      input.value = sem.name;
+      document.getElementById('renameModal').classList.remove('hidden');
+      setTimeout(() => input.focus(), 50);
+    }
+
+    function closeRenameModal() {
+      document.getElementById('renameModal').classList.add('hidden');
+    }
+
+    function submitRename() {
+      const val = document.getElementById('renameInput').value.trim();
+      if (!val) return;
+      const sem = getActiveSemester();
+      sem.name = val;
+      saveData();
+      renderTabs();
+      document.getElementById('activeSemesterTitle').textContent = sem.name;
+      closeRenameModal();
+      showToast('সেমিস্টারের নাম আপডেট হয়েছে');
+    }
+
+    function openConfirmModal(title, msg, cb) {
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMessage').textContent = msg;
+      confirmCallback = cb;
+      document.getElementById('confirmModal').classList.remove('hidden');
+    }
+
+    function closeConfirmModal() {
+      document.getElementById('confirmModal').classList.add('hidden');
+      confirmCallback = null;
+    }
+
+    document.getElementById('confirmOkBtn').addEventListener('click', () => {
+      if (typeof confirmCallback === 'function') confirmCallback();
+      closeConfirmModal();
+    });
+
+    // Boot
+    window.addEventListener('DOMContentLoaded', () => {
+      initTheme();
+      loadData();
+      renderAll();
+    });
+  </script>
+</body>
+</html>
